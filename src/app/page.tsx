@@ -1,67 +1,40 @@
-import { StatusCard } from "@/components/status-card";
-import { appConfig } from "@/lib/app-config";
+"use client";
+
+import { useState } from "react";
+
+type View = "split" | "agent" | "billing";
 
 export default function Home() {
+  const [view, setView] = useState<View>("split");
   return (
     <main className="shell">
-      <section className="hero">
-        <div className="eyebrow">{appConfig.subtitle}</div>
-        <h1>{appConfig.name}</h1>
-        <p className="hero__copy">
-          Web foundation for the customer-facing demo. This first deployment validates
-          GitHub → Vercel → Next.js/TypeScript before connecting any PBC or LLM.
-        </p>
-        <div className="hero__actions">
-          <a className="button" href="/api/health">
-            Open health endpoint
-          </a>
-          <span className="phase">{appConfig.phase}</span>
-        </div>
-      </section>
-
-      <section className="grid" aria-label="Platform status">
-        <StatusCard
-          title="Web application"
-          description="Next.js App Router and TypeScript are running on Vercel."
-          status="ready"
-        />
-        <StatusCard
-          title="Customer Bill PBC"
-          description="TMF678 / bill-calculation integration will be connected in Phase 1."
-          status="pending"
-        />
-        <StatusCard
-          title="Bill Review PBC"
-          description="Review API and deterministic review engine will be connected in Phase 1."
-          status="pending"
-        />
-        <StatusCard
-          title="Product Catalog"
-          description="Existing TMF620 catalog API in Supabase will be connected in Phase 1."
-          status="pending"
-        />
-        <StatusCard
-          title="Agentic layer"
-          description="Orchestrator, Bill Reviewer and Bill Corrector will be enabled after API validation."
-          status="pending"
-        />
-        <StatusCard
-          title="Human-in-the-loop"
-          description="G1 hold, G2 source correction and G3 release controls will follow."
-          status="pending"
-        />
-      </section>
-
-      <section className="principle">
+      <header className="topbar">
         <div>
-          <span className="principle__label">Architecture principle</span>
-          <h2>Agents reason. PBCs decide deterministically.</h2>
+          <div className="eyebrow">OPEN TELCO IT · AGENTIC ODA ENABLER</div>
+          <h1>Agentic Bill Review</h1>
         </div>
-        <p>
-          The web layer will orchestrate the experience without moving bill calculation,
-          anomaly detection, lifecycle rules or catalog data into the LLM.
-        </p>
+        <div className="controls">
+          <button className={view === "split" ? "active" : ""} onClick={() => setView("split")}>Vista demo</button>
+          <button className={view === "agent" ? "active" : ""} onClick={() => setView("agent")}>Agentes</button>
+          <button className={view === "billing" ? "active" : ""} onClick={() => setView("billing")}>Facturación</button>
+          <a href="/storyboard.html" target="_blank" rel="noreferrer">Guion BR1</a>
+        </div>
+      </header>
+      <section className={`workspace ${view}`}>
+        {(view === "split" || view === "agent") && (
+          <div className="panel agentPanel">
+            <div className="panelTitle"><span>Orchestrator + Bill Reviewer + Bill Corrector</span><a href="/agent.html" target="_blank">Abrir ↗</a></div>
+            <iframe title="Agentic Bill Review" src="/agent.html" />
+          </div>
+        )}
+        {(view === "split" || view === "billing") && (
+          <div className="panel billingPanel">
+            <div className="panelTitle"><span>Customer Bill PBC · TMFC031 · TMF678</span><a href="/billing.html" target="_blank">Abrir ↗</a></div>
+            <iframe title="Billing Operations" src="/billing.html" />
+          </div>
+        )}
       </section>
+      <footer>Demo BR1 · ciclo 2026-12-D01 · PBCs deterministas + agentes + human-in-the-loop</footer>
     </main>
   );
 }

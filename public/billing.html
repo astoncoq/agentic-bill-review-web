@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operaciones de facturación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Consola de operaciones de facturación (TMFC031 Customer Bill PBC).
+   Solo lee su propia API TMF678; la única acción es el bill run. Las decisiones (G1, G2, G3, abonos) están en el chat. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e6f4ec);--mut:light-dark(#555c58,#9fb8aa);
+--ln:light-dark(#e2e6e3,#1c3829);--card:light-dark(#f4f6f5,#0a2118);--em:#00a86b;--emk:light-dark(#007a4e,#3fd69b);
+--pk:light-dark(#ffd6e0,#5a2a37);--pki:light-dark(#7a1f3a,#ffd6e0);--warn:light-dark(#fff3c4,#4a3d08)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Schibsted Grotesk",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 20px;background:var(--em);color:#04140d}
+header h1{font-size:20px;margin:0;font-weight:800}header .sub{font-size:13px}
+header .sp{flex:1}
+.live{display:flex;align-items:center;gap:8px;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#04140d;opacity:.35}.dot.on{opacity:1;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.dot.on{animation:none}}
+button{font:inherit;cursor:pointer;border-radius:4px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);padding:8px 14px;min-height:40px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--emk);outline-offset:1px}
+button.pri{background:#04140d;color:#fff;border-color:#04140d;font-weight:600}
+:root[data-theme=dark] button.pri{background:var(--em);color:#04140d}
+@media(prefers-color-scheme:dark){button.pri{background:var(--em);color:#04140d;border-color:var(--em)}}
+button:disabled{opacity:.45;cursor:not-allowed}
+header button{background:transparent;border-color:#04140d55;color:#04140d}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 60px)}
+aside{border-right:1px solid var(--ln);padding:14px;overflow:auto}
+aside h2{font-size:13px;color:var(--mut);margin:14px 4px 6px;font-weight:600}aside h2:first-child{margin-top:0}
+.cy{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-radius:4px;padding:8px 10px;min-height:44px;background:none}
+.cy:hover{background:var(--card)}.cy.sel{background:var(--card);box-shadow:inset 3px 0 0 var(--em)}
+.cy b{font-weight:600}.cy small{color:var(--mut);display:block;font-size:12px}
+main{padding:18px 22px;overflow:auto}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:3px;background:var(--card);white-space:nowrap}
+.st-new{background:var(--card)}.st-onHold{background:var(--pk);color:var(--pki)}.st-validated{background:#c9f1df;color:#04140d}
+.st-sent{background:var(--em);color:#04140d}.st-settled{background:#04140d;color:#fff}.st-creditNote{background:var(--warn)}
+.st-running{background:var(--warn)}.st-runCompleted,.st-inReview{background:#c9f1df;color:#04140d}.st-partiallyHeld{background:var(--pk);color:var(--pki)}
+.st-released,.st-closed{background:var(--em);color:#04140d}.st-open{background:var(--card)}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;justify-content:space-between}
+.head h2{font-size:30px;line-height:1.05;margin:0 0 4px;font-weight:800}
+.pipe{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
+.pipe span{font-size:13px;padding:5px 10px;background:var(--card);border-radius:3px;color:var(--mut)}
+.pipe span.done{color:var(--ink)}.pipe span.cur{background:var(--em);color:#04140d;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 6px}
+.kpi{background:var(--card);border-radius:4px;padding:10px 12px}.kpi b{display:block;font-size:24px;line-height:1.15}.kpi span{font-size:13px;color:var(--mut)}
+.bar{display:flex;height:14px;border-radius:3px;overflow:hidden;background:var(--card);margin:10px 0 4px}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
+.run{display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:340px}
+.run p{margin:0;font-size:13px;color:var(--mut);text-align:right}
+.confirm{background:var(--warn);border-radius:4px;padding:10px 12px;font-size:14px}
+.confirm div{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.msg{border-radius:4px;padding:10px 12px;margin:10px 0;font-size:14px}.msg.ok{background:#c9f1df;color:#04140d}.msg.err{background:var(--pk);color:var(--pki)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin:18px 0 12px;overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 14px;white-space:nowrap}
+.tabs button.on{border-bottom-color:var(--em);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tools input{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--ln);border-radius:4px;background:var(--bg);color:var(--ink);min-height:40px;width:220px}
+.f{border-radius:20px;padding:6px 12px;min-height:36px}.f.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mut);padding:8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--ln);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--card)}
+tr.chg td{animation:flash 2.4s ease-out}@keyframes flash{0%{background:#ffe600}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){tr.chg td{animation:none;background:var(--warn)}}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:13px;color:var(--mut)}
+.empty{color:var(--mut);padding:24px 8px;text-align:center}
+.neg{color:var(--emk)}
+#drawer{position:fixed;inset:0 0 0 auto;width:min(860px,100vw);background:var(--bg);box-shadow:-8px 0 30px #0004;transform:translateX(105%);transition:transform .2s;overflow:auto;z-index:10;padding:18px 22px}
+#drawer.open{transform:none}@media(prefers-reduced-motion:reduce){#drawer{transition:none}}
+#drawer h2{font-size:24px;margin:0 0 2px}#drawer h3{font-size:15px;margin:20px 0 6px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;margin:12px 0}
+.dl div span{display:block;font-size:12px;color:var(--mut)}
+.box{background:var(--card);border-radius:4px;padding:10px 12px;font-size:14px}.box.pk{background:var(--pk);color:var(--pki)}
+code{font:12px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--ln);max-height:240px}.run{align-items:flex-start}.run p{text-align:left}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Operaciones de facturación</h1><div class="sub">Customer Bill PBC · TMFC031 · TMF678</div></div>
+  <span class="sp"></span>
+  <div class="live"><span class="dot" id="dot"></span><span id="liveTxt">—</span></div>
+  <button id="liveBtn" type="button">Pausar</button>
+</header>
+<div class="wrap">
+  <aside id="cycles" aria-label="Ciclos de facturación"><p class="empty">Cargando ciclos…</p></aside>
+  <main id="main"><p class="empty">Selecciona un ciclo.</p></main>
+</div>
+<div id="drawer" role="dialog" aria-modal="true" aria-label="Detalle de factura"></div>
+
+<script>
+{
+const API = (new URLSearchParams(location.search).get('api') ||
+  'https://eonrhdgfaykubbspignh.supabase.co/functions/v1/tmfc031-customer-bill/tmf-api/customerBillManagement/v5').replace(/\/$/, '');
+const CYCLE_STATES = ['open', 'running', 'runCompleted', 'inReview', 'partiallyHeld', 'released', 'closed'];
+const BILL_STATES = ['new', 'onHold', 'validated', 'sent', 'settled'];
+const STATE_COLOR = { new: '#b9c2bd', onHold: '#e8879f', validated: '#7fdcb3', sent: '#00a86b', settled: '#04140d', partiallyPaid: '#3fd69b' };
+const S = { cycles: [], cycleId: null, cycle: null, tab: 'bills', filter: '', q: '', offset: 0, limit: 50,
+            live: true, sig: '', prev: new Map(), busy: false, confirm: false, msg: null, tick: 0, timer: null };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
+const money = (m) => m == null ? '—' : eur.format(Number(m.value ?? m));
+const num = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
+const d10 = (s) => s ? String(s).slice(0, 10) : '—';
+const dt = (s) => s ? new Date(s).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+const chip = (st, label) => `<span class="chip st-${esc(st)}">${esc(label ?? st)}</span>`;
+const short = (id) => id ? String(id).slice(0, 8) : '—';
+
+async function api(path, opt) {
+  const r = await fetch(API + path, opt);
+  const t = await r.text();
+  let b = null;
+  try { b = t ? JSON.parse(t) : null; } catch { b = t; }
+  if (!r.ok) { const e = new Error((b && b.reason) || ('HTTP ' + r.status)); e.code = b && b.code; throw e; }
+  return { data: b, total: Number(r.headers.get('X-Total-Count') ?? NaN) };
+}
+
+/* ── Ciclos ─────────────────────────────────────────────────────────────── */
+async function loadCycles() {
+  const { data } = await api('/billCycle');
+  S.cycles = data;
+  if (!S.cycleId) {
+    // ciclo en curso: primero el que está en revisión, después uno abierto, si no el último (o ?cycle=2026-12-D01)
+    const want = new URLSearchParams(location.search).get('cycle');
+    const pick = (states) => [...data].reverse().find((c) => states.includes(c.state));
+    const act = data.find((c) => c.name === want) ?? pick(['running', 'runCompleted', 'inReview', 'partiallyHeld']) ?? pick(['open']);
+    S.cycleId = (act ?? data[data.length - 1])?.id ?? null;
+  }
+  renderCycles();
+}
+
+function renderCycles() {
+  const parts = [...new Set(S.cycles.map((c) => c.partition))].sort();
+  $('cycles').innerHTML = parts.map((p) => `<h2>Partición ${esc(p)}</h2>` +
+    S.cycles.filter((c) => c.partition === p).reverse().map((c) =>
+      `<button type="button" class="cy${c.id === S.cycleId ? ' sel' : ''}" data-cy="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>factura ${esc(d10(c.billingDate))}</small></span>${chip(c.state)}</button>`).join('')).join('');
+}
+
+async function loadCycle() {
+  if (!S.cycleId) return;
+  const { data } = await api('/billCycle/' + S.cycleId);
+  S.cycle = data;
+  const i = S.cycles.findIndex((c) => c.id === data.id);
+  if (i >= 0 && S.cycles[i].state !== data.state) { S.cycles[i].state = data.state; renderCycles(); }
+  return JSON.stringify([data.state, data.runSummary?.billRunId, data.runSummary?.billsByState]);
+}
+
+function runBlock(c) {
+  const by = c.runSummary?.billsByState ?? {};
+  const beyond = Object.keys(by).some((k) => k !== 'new');
+  let why = '';
+  if (!['open', 'runCompleted'].includes(c.state)) why = `El ciclo está en ${c.state}: el bill run solo se lanza en open o runCompleted.`;
+  else if (beyond) why = 'Hay facturas fuera de new (retenidas o emitidas): no se puede volver a calcular el ciclo.';
+  if (S.confirm) {
+    return `<div class="confirm" role="alert">${c.runSummary ? 'Se borran las facturas <b>new</b> del ciclo y se vuelven a calcular' : 'Se calculan las facturas del ciclo'} con el catálogo vigente. Al terminar se avisa al Bill Review PBC.
+      <div><button type="button" data-act="cancel">Cancelar</button><button type="button" class="pri" data-act="go">Ejecutar</button></div></div>`;
+  }
+  return `<button type="button" class="pri" data-act="run" ${why || S.busy ? 'disabled' : ''}>${S.busy ? 'Ejecutando bill run…' : 'Ejecutar bill run'}</button>
+    <p>${esc(why || 'POST /billRun · calcula todas las cuentas de la partición')}</p>`;
+}
+
+function renderCycle() {
+  const c = S.cycle;
+  if (!c) return;
+  const rs = c.runSummary;
+  const by = rs?.billsByState ?? {};
+  const total = Object.values(by).reduce((s, n) => s + n, 0);
+  const idx = CYCLE_STATES.indexOf(c.state);
+  const states = Object.keys(by).sort((a, b) => BILL_STATES.indexOf(a) - BILL_STATES.indexOf(b));
+  $('main').innerHTML = `
+  <div class="head">
+    <div><h2>${esc(c.name)}</h2>
+      <div class="legend">Periodo ${esc(d10(c.billingPeriod?.startDateTime))} → ${esc(d10(c.billingPeriod?.endDateTime))} · fecha de factura ${esc(d10(c.billingDate))} · vencimiento ${esc(d10(c.paymentDueDate))}</div></div>
+    <div class="run" id="run">${runBlock(c)}</div>
+  </div>
+  <div class="pipe" aria-label="Estado del ciclo">${CYCLE_STATES.map((s, i) => `<span class="${i < idx ? 'done' : i === idx ? 'cur' : ''}">${esc(s)}</span>`).join('')}</div>
+  ${S.msg ? `<div class="msg ${S.msg.ok ? 'ok' : 'err'}" role="status">${S.msg.html}</div>` : ''}
+  <div class="kpis">
+    <div class="kpi"><b>${rs ? num.format(total) : '—'}</b><span>facturas</span></div>
+    <div class="kpi"><b>${rs ? money(rs.totalAmount) : '—'}</b><span>importe del bill run</span></div>
+    <div class="kpi"><b>${num.format(by.onHold ?? 0)}</b><span>retenidas</span></div>
+    <div class="kpi"><b>${rs ? esc(dt(rs.completedAt ?? rs.startedAt)) : '—'}</b><span>último bill run · ${esc(rs?.status ?? 'sin ejecutar')}</span></div>
+  </div>
+  ${total ? `<div class="bar" role="img" aria-label="Facturas por estado">${states.map((s) => `<i style="width:${(by[s] / total) * 100}%;background:${STATE_COLOR[s] ?? '#999'}" title="${esc(s)}: ${by[s]}"></i>`).join('')}</div>
+  <div class="legend">${states.map((s) => `<span>${chip(s)} ${num.format(by[s])}</span>`).join('')}</div>` : ''}
+  <div class="tabs" role="tablist">${[['bills', 'Facturas'], ['holds', 'Retenciones'], ['recalcs', 'Recálculos'], ['adjs', 'Abonos']]
+    .map(([k, l]) => `<button type="button" role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
+  <div id="tab"><p class="empty">Cargando…</p></div>`;
+}
+
+/* ── Pestañas ───────────────────────────────────────────────────────────── */
+async function loadTab() {
+  const el = $('tab');
+  if (!el || !S.cycleId) return;
+  try {
+    if (S.tab === 'bills') return renderBills(el);
+    const path = { holds: '/billHold', recalcs: '/billRecalculation', adjs: '/billAdjustment' }[S.tab];
+    const { data, total } = await api(`${path}?billCycle.id=${S.cycleId}&limit=200`);
+    el.innerHTML = { holds: tHolds, recalcs: tRecalcs, adjs: tAdjs }[S.tab](data, total);
+  } catch (e) { el.innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+}
+
+async function renderBills(el) {
+  const qs = new URLSearchParams({ 'billCycle.id': S.cycleId, limit: S.limit, offset: S.offset });
+  if (S.filter) qs.set('state', S.filter);
+  if (S.q) qs.set('billingAccount.name', S.q);
+  const { data, total } = await api('/customerBill?' + qs);
+  const tools = `<div class="tools">${[['', 'Todas'], ...BILL_STATES.map((s) => [s, s])].map(([v, l]) =>
+      `<button type="button" class="f${S.filter === v ? ' on' : ''}" data-f="${v}">${esc(l)}</button>`).join('')}
+    <input id="q" type="search" placeholder="Cuenta (p. ej. 0017)" value="${esc(S.q)}" aria-label="Buscar por número de cuenta"></div>`;
+  const rows = data.map((b) => {
+    const was = S.prev.get(b.id);
+    S.prev.set(b.id, b.state + '|' + b.calcVersion);
+    const chg = was && was !== b.state + '|' + b.calcVersion;
+    return `<tr class="click${chg ? ' chg' : ''}" data-bill="${esc(b.id)}" tabindex="0"><td>${esc(b.billNo)}</td><td>${esc(b.billingAccount?.name)}</td>
+      <td>${esc(b.billingAccount?.accountHolder)}</td><td class="n">${money(b.taxIncludedAmount)}</td><td>${chip(b.state)}</td><td class="n">v${esc(b.calcVersion)}</td></tr>`;
+  }).join('');
+  const to = Math.min(S.offset + S.limit, total);
+  el.innerHTML = tools + (data.length ? `<div class="scroll"><table><thead><tr><th>Factura</th><th>Cuenta</th><th>Titular</th><th class="n">Total</th><th>Estado</th><th class="n">Cálculo</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="pager">${num.format(S.offset + 1)}–${num.format(to)} de ${num.format(total)}
+      <button type="button" data-pg="-1" ${S.offset ? '' : 'disabled'}>Anterior</button><button type="button" data-pg="1" ${to < total ? '' : 'disabled'}>Siguiente</button></div>`
+    : `<p class="empty">${S.cycle?.runSummary ? 'Ninguna factura con este filtro.' : 'El ciclo aún no tiene facturas: ejecuta el bill run.'}</p>`);
+}
+
+const table = (head, rows, empty) => rows.length
+  ? `<div class="scroll"><table><thead><tr>${head.map((h) => `<th${h.startsWith('#') ? ' class="n"' : ''}>${esc(h.replace('#', ''))}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+  : `<p class="empty">${empty}</p>`;
+
+const tHolds = (d, total) => `<p class="legend">${num.format(total)} retenciones. Las crea el evento HOLD del Bill Review PBC (G1); se liberan con una decisión RELEASE (G3).</p>` +
+  table(['Factura', 'Estado', 'Motivo', 'Retenida', 'Decisión HOLD', 'Decisión RELEASE', 'Liberada'], d.map((h) =>
+    `<tr class="click" data-bill="${esc(h.bill?.id)}" tabindex="0"><td>${esc(h.bill?.billNo)}</td><td>${chip(h.status === 'held' ? 'onHold' : 'validated', h.status)}</td><td>${esc(h.reason)}</td><td>${esc(dt(h.heldAt))}</td>
+     <td><code>${esc(short(h.holdDecision?.id))}</code></td><td><code>${esc(short(h.releaseDecision?.id))}</code></td><td>${esc(dt(h.releasedAt))}</td></tr>`),
+  'Ninguna factura retenida en este ciclo.');
+
+const tRecalcs = (d, total) => `<p class="legend">${num.format(total)} recálculos. Solo se recalculan facturas retenidas, con el catálogo vigente y una clave de idempotencia.</p>` +
+  table(['Factura', '#Versión', '#Antes', '#Después', '#Diferencia', 'Motivo', 'Pedido por', 'Fecha'], d.map((r) =>
+    `<tr class="click" data-bill="${esc(r.bill?.id)}" tabindex="0"><td>${esc(r.bill?.billNo)}</td><td class="n">v${esc(r.calcVersionFrom)} → v${esc(r.calcVersionTo)}</td>
+     <td class="n">${money(r.before)}</td><td class="n">${money(r.after)}</td><td class="n ${r.delta?.value < 0 ? 'neg' : ''}">${money(r.delta)}</td>
+     <td>${esc(r.reason)}</td><td>${esc(r.requestedBy)}</td><td>${esc(dt(r.createdAt))}</td></tr>`),
+  'Sin recálculos en este ciclo.');
+
+const tAdjs = (d, total) => `<p class="legend">${num.format(total)} abonos sobre facturas de este ciclo. El importe lo calcula el PBC; por encima de 10 € exige aprobación del nivel indicado.</p>` +
+  table(['Factura abonada', 'Cuenta', 'Método', '#Importe', 'Nivel', 'Aprobación', 'Aplicado en', 'Fecha'], d.map((a) =>
+    `<tr class="click" data-bill="${esc(a.targetBill?.id)}" tabindex="0"><td>${esc(a.targetBill?.billNo)}</td>
+     <td>${esc(a.billingAccount?.name)}${a.billingAccount?.status === 'closed' ? ' ' + chip('onHold', 'cerrada') : ''}</td>
+     <td>${a.method === 'creditNote' ? chip('creditNote', 'nota de abono') : 'siguiente factura'}</td><td class="n">${money(a.amount)}</td>
+     <td>${esc(a.approvalLevelRequired)}</td><td>${a.approval ? esc(a.approval.level) + ' · <code>' + esc(short(a.approval.ref)) + '</code>' : '—'}</td>
+     <td>${a.appliedBill ? esc(a.appliedBill.billNo ?? short(a.appliedBill.id)) : 'pendiente del próximo ciclo'}</td><td>${esc(dt(a.createdAt))}</td></tr>`),
+  'Sin abonos sobre facturas de este ciclo.');
+
+/* ── Detalle de factura ─────────────────────────────────────────────────── */
+async function openBill(id) {
+  const dr = $('drawer');
+  dr.innerHTML = '<p class="empty">Cargando factura…</p>';
+  dr.classList.add('open');
+  try {
+    const [b, rates, recs, adjT, adjA] = await Promise.all([
+      api('/customerBill/' + id), api('/appliedCustomerBillingRate?bill.id=' + id), api('/billRecalculation?bill.id=' + id),
+      api('/billAdjustment?targetBill.id=' + id), api('/billAdjustment?appliedBill.id=' + id)]);
+    const x = b.data, h = x.hold;
+    const lines = rates.data.map((r) => `<tr><td>${esc(r.product?.name ?? r.productOffering?.name ?? '— (cuenta)')}</td><td>${esc(r.name)}</td><td>${esc(r.type)}</td>
+      <td>${esc(d10(r.periodCoverage?.startDateTime))} → ${esc(d10(r.periodCoverage?.endDateTime))}</td><td class="n">${Number(r.prorataFactor ?? 1).toFixed(4)}</td>
+      <td><code>${esc(short(r.productOfferingPrice?.id))}</code>${r.catalogVersion ? ' · v' + esc(r.catalogVersion) : ''}</td>
+      <td class="n">${esc(r.appliedTax?.[0]?.taxRate)} %</td><td class="n ${r.taxIncludedAmount?.value < 0 ? 'neg' : ''}">${money(r.taxIncludedAmount)}</td></tr>`);
+    dr.innerHTML = `<div class="head"><div><h2>${esc(x.billNo)}</h2>${chip(x.category === 'creditNote' ? 'creditNote' : x.state, x.category === 'creditNote' ? 'nota de abono' : x.state)} <span class="legend">cálculo v${esc(x.calcVersion)}</span></div>
+      <button type="button" data-act="close">Cerrar</button></div>
+      <div class="dl"><div><span>Cuenta</span>${esc(x.billingAccount?.name)}</div><div><span>Titular</span>${esc(x.billingAccount?.accountHolder)}</div>
+        <div><span>Ciclo</span>${esc(x.billCycle?.name ?? '—')}</div><div><span>Periodo</span>${esc(d10(x.billingPeriod?.startDateTime))} → ${esc(d10(x.billingPeriod?.endDateTime))}</div>
+        <div><span>Base imponible</span>${money(x.taxExcludedAmount)}</div><div><span>IVA</span>${(x.taxItem ?? []).map((t) => esc(t.taxRate) + ' %: ' + money(t.taxAmount)).join(' · ') || '—'}</div>
+        <div><span>Total</span><b>${money(x.taxIncludedAmount)}</b></div><div><span>Fecha · vencimiento</span>${esc(d10(x.billDate))} · ${esc(d10(x.paymentDueDate))}</div></div>
+      ${h ? `<div class="box pk"><b>Retenida</b> desde ${esc(dt(h.heldAt))}. ${esc(h.reason ?? '')}<br>Decisión HOLD <code>${esc(h.holdDecision?.id)}</code>${h.releaseDecision ? ` · RELEASE registrada <code>${esc(h.releaseDecision.id)}</code>` : ' · sin decisión RELEASE (G3)'}</div>` : ''}
+      ${x.creditNoteFor ? `<div class="box">Nota de abono de la factura <code>${esc(x.creditNoteFor.id)}</code></div>` : ''}
+      <h3>Líneas (${rates.data.length})</h3>${table(['Producto', 'Concepto', 'Tipo', 'Periodo', '#Prorrateo', 'Precio · versión', '#IVA', '#Importe'], lines, 'Sin líneas.')}
+      <h3>Recálculos</h3>${table(['#Versión', '#Antes', '#Después', '#Diferencia', 'Motivo', 'Fecha'], recs.data.map((r) =>
+        `<tr><td class="n">v${esc(r.calcVersionFrom)} → v${esc(r.calcVersionTo)}</td><td class="n">${money(r.before)}</td><td class="n">${money(r.after)}</td><td class="n">${money(r.delta)}</td><td>${esc(r.reason)}</td><td>${esc(dt(r.createdAt))}</td></tr>`), 'Sin recálculos.')}
+      <h3>Abonos sobre esta factura</h3>${table(['Método', '#Importe', 'Nivel', 'Aplicado en', 'Fecha'], adjT.data.map((a) =>
+        `<tr><td>${esc(a.method)}</td><td class="n">${money(a.amount)}</td><td>${esc(a.approvalLevelRequired)}</td><td>${esc(a.appliedBill?.billNo ?? 'pendiente')}</td><td>${esc(dt(a.createdAt))}</td></tr>`), 'Sin abonos.')}
+      ${adjA.data.length ? `<h3>Abonos aplicados en esta factura</h3>${table(['Factura abonada', '#Importe', 'Método'], adjA.data.map((a) =>
+        `<tr><td>${esc(a.targetBill?.billNo)}</td><td class="n">${money(a.amount)}</td><td>${esc(a.method)}</td></tr>`), '')}` : ''}`;
+    dr.querySelector('[data-act=close]').focus();
+  } catch (e) { dr.innerHTML = `<button type="button" data-act="close">Cerrar</button><div class="msg err">${esc(e.message)}</div>`; }
+}
+
+/* ── Bill run ───────────────────────────────────────────────────────────── */
+async function billRun() {
+  S.confirm = false; S.busy = true; S.msg = null; renderCycle(); loadTab();
+  schedule(1000);                                   // seguimiento rápido mientras corre
+  try {
+    const { data } = await api('/billRun', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                             body: JSON.stringify({ billCycle: { id: S.cycleId } }) });
+    S.msg = { ok: true, html: `Bill run completado: <b>${num.format(data.billsCreated)}</b> facturas, ${num.format(data.rateLinesCreated)} líneas, <b>${money(data.totalAmount)}</b>. Evento BillRunCompletedEvent enviado.` };
+  } catch (e) {
+    S.msg = { ok: false, html: `${esc(e.code ?? 'ERROR')}: ${esc(e.message)}` };
+  }
+  S.busy = false; S.prev.clear(); S.offset = 0;
+  await refresh(true);
+  schedule();
+}
+
+/* ── Refresco en directo ────────────────────────────────────────────────── */
+async function refresh(force) {
+  try {
+    if (++S.tick % 5 === 0) await loadCycles();
+    const sig = await loadCycle();
+    if (force || sig !== S.sig) {
+      S.sig = sig;
+      const keepTab = document.activeElement?.id === 'q';
+      if (!keepTab) { renderCycle(); await loadTab(); } else await loadTab();
+    } else if (!S.busy && document.activeElement?.id !== 'q') {
+      await loadTab();   // recálculos (calcVersion) y abonos no cambian la firma del ciclo
+    }
+    $('liveTxt').textContent = (S.live ? 'En directo · ' : 'En pausa · ') + new Date().toLocaleTimeString('es-ES');
+  } catch (e) { $('liveTxt').textContent = 'Sin conexión: ' + e.message; }
+}
+
+function schedule(ms) {
+  clearInterval(S.timer);
+  $('dot').classList.toggle('on', S.live);
+  if (S.live || S.busy) S.timer = setInterval(() => refresh(false), ms ?? 4000);
+}
+
+async function selectCycle(id) {
+  S.cycleId = id; S.tab = 'bills'; S.filter = ''; S.q = ''; S.offset = 0; S.msg = null; S.confirm = false; S.prev.clear(); S.sig = '';
+  renderCycles();
+  await refresh(true);
+}
+
+/* ── Eventos ────────────────────────────────────────────────────────────── */
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('button, tr[data-bill]');
+  if (!t) return;
+  if (t.dataset.cy) return void selectCycle(t.dataset.cy);
+  if (t.dataset.tab) { S.tab = t.dataset.tab; renderCycle(); return void loadTab(); }
+  if (t.dataset.f !== undefined) { S.filter = t.dataset.f; S.offset = 0; return void loadTab(); }
+  if (t.dataset.pg) { S.offset = Math.max(0, S.offset + Number(t.dataset.pg) * S.limit); return void loadTab(); }
+  if (t.dataset.bill) return void openBill(t.dataset.bill);
+  const act = t.dataset.act;
+  if (act === 'run') { S.confirm = true; return void ($('run').innerHTML = runBlock(S.cycle)); }
+  if (act === 'cancel') { S.confirm = false; return void ($('run').innerHTML = runBlock(S.cycle)); }
+  if (act === 'go') return void billRun();
+  if (act === 'close') $('drawer').classList.remove('open');
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') $('drawer').classList.remove('open');
+  if (ev.key === 'Enter' && ev.target.matches?.('tr[data-bill]')) openBill(ev.target.dataset.bill);
+});
+let qTimer;
+document.addEventListener('input', (ev) => {
+  if (ev.target.id !== 'q') return;
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => { S.q = ev.target.value.trim(); S.offset = 0; loadTab().then(() => { const q = $('q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }); }, 350);
+});
+$('liveBtn').addEventListener('click', () => {
+  S.live = !S.live;
+  $('liveBtn').textContent = S.live ? 'Pausar' : 'Reanudar';
+  schedule(); refresh(false);
+});
+
+loadCycles().then(() => refresh(true)).then(() => schedule()).catch((e) => {
+  $('cycles').innerHTML = `<div class="msg err">No se pudo leer la API TMF678: ${esc(e.message)}</div>`;
+});
+}
+</script>
+</body>
+</html>

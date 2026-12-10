@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guion demo Bill Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: guion de trabajo para quien presenta; claro, operativo, sin adornos.
+   IDEA: la hoja de rodaje de un plató: calendario del error, escenas numeradas, diagramas de secuencia.
+   PICTURE: calendario oct–dic con la vigencia del descuento cortada y los dos ciclos que la cruzan.
+   COLOUR and TYPE: blanco, esmeralda #00a86b dominante, rosa #ffd6e0 para puertas humanas, negro; noche #04140d. Schibsted Grotesk.
+   LAYOUT: bloques rectangulares a sangre, como una caja de medicamento; contenido a 1240px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#e6f4ec);--mut:light-dark(#4a4f4c,#9fb8aa);
+--em:#00a86b;--emk:light-dark(#007a4e,#3fd69b);--pk:light-dark(#ffd6e0,#5a2a37);--pki:light-dark(#7a1f3a,#ffd6e0);
+--ln:light-dark(#d9ddda,#1f3a2d);--card:light-dark(#f4f6f5,#0a2118)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(26px,3.2vw,34px);line-height:1.1;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px;line-height:1.25}
+p{max-width:70ch;margin:0 0 12px}.mut{color:var(--mut)}small,.sm{font-size:13px}
+.hero{background:var(--em);color:#04140d}.hero .mut{color:#063b26}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:6px 0 22px;padding:0;list-style:none}
+.facts b{display:block;font-size:26px;line-height:1.1}
+.fig{background:var(--bg);color:var(--ink);border-radius:4px;padding:14px}
+svg{display:block;width:100%;height:auto}
+figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:8px;max-width:80ch}
+.hero figcaption{color:#063b26}
+nav.scroll{display:flex;gap:6px 18px;white-space:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--ln);background:var(--bg)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:10px 0}nav a:hover{color:var(--emk)}
+.pink{background:var(--pk);color:var(--pki)}.pink .mut{color:var(--pki)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box{background:var(--card);padding:16px 18px;border-radius:4px}
+.scroll{overflow-x:auto}.seq svg{min-width:860px}
+.scenes{display:grid;gap:14px;counter-reset:s}
+.scene{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;background:var(--card);border-radius:4px;padding:16px}
+.num{font-size:34px;font-weight:800;line-height:1;color:var(--emk)}
+.scene dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;margin:8px 0 0}
+.scene dt{font-size:13px;color:var(--mut);padding-top:2px}.scene dd{margin:0}
+.say{font-style:italic}.type{font-weight:600}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:3px;background:var(--pk);color:var(--pki);white-space:nowrap}
+.tag.g{background:var(--em);color:#04140d}.time{float:right;font-size:13px;color:var(--mut);white-space:nowrap}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;background:var(--card);padding:1px 4px;border-radius:3px}
+ul.chk{padding-left:20px;margin:0}ul.chk li{margin:4px 0}
+.states{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.states span{padding:4px 10px;border-radius:3px;background:var(--card);font-size:14px;white-space:nowrap}
+.states span.on{background:var(--em);color:#04140d;font-weight:600}.states i{color:var(--mut);font-style:normal}
+@media(max-width:600px){.scene{grid-template-columns:1fr}.scene dl{grid-template-columns:1fr}.scene dt{padding:6px 0 0}}
+@media(prefers-reduced-motion:no-preference){.draw{stroke-dasharray:6 5;animation:m 1.2s linear infinite}@keyframes m{to{stroke-dashoffset:-22}}}
+</style>
+</head>
+<body>
+
+<header class="band hero"><div class="in">
+  <h1>Agentic Bill Review: guion de la demo BR1</h1>
+  <p class="mut">Un descuento de fidelidad caducado por error en el catálogo deja 63 facturas de diciembre sin descuento y ya ha llegado a 34 facturas emitidas en noviembre. La demo enseña cómo los agentes lo detectan antes de liberar el ciclo, cómo lo corrigen con personas en cada puerta y cómo aprenden la regla.</p>
+  <ul class="facts">
+    <li><b>2026-12-D01</b>ciclo en revisión</li>
+    <li><b>400</b>facturas del bill run</li>
+    <li><b>63 · 1 080 €</b>sin descuento</li>
+    <li><b>34</b>ya emitidas (D15)</li>
+    <li><b>≈ 25 min</b>duración</li>
+  </ul>
+  <figure class="fig"><div id="cal"></div>
+    <figcaption>El calendario del error. La versión 2.0 del <i>Pack Total</i> (20-oct) cierra el descuento el 31-oct en vez del 31-oct-2027. El ciclo D15 de noviembre (15-oct → 14-nov) se emitió con 14 días sin descuento; el ciclo D01 de diciembre (todo noviembre) lo pierde entero y está en revisión el día de la demo.</figcaption>
+  </figure>
+</div></header>
+
+<nav class="scroll" aria-label="Secciones">
+  <a href="#encaje">Dónde encaja</a><a href="#billrun">Ciclo de facturación</a><a href="#secuencia">Secuencia del caso</a>
+  <a href="#guion">Guion por escenas</a><a href="#prep">Preparación y plan B</a>
+</nav>
+
+<section id="encaje" class="band"><div class="in">
+  <h2>Dónde encaja el caso de uso en el proceso de facturación</h2>
+  <p>El proceso estándar calcula y emite facturas (pasos 1, 2 y 6). El caso de uso se inserta entre el bill run y la emisión: revisa antes de liberar, retiene lo dudoso, corrige la causa en su origen y cierra el bucle con abonos y una regla nueva.</p>
+  <figure><div class="scroll"><div id="chain" style="min-width:760px"></div></div>
+    <figcaption>Cadena de valor de la facturación B2C. En verde, los pasos del caso de uso; en rosa, las puertas que decide una persona. Arriba, los procesos eTOM (GB921) que cubre cada tramo.</figcaption>
+  </figure>
+  <div class="grid2" style="margin-top:22px">
+    <div class="box"><h3>Lo que hace el código (PBC)</h3><p class="sm">Customer Bill PBC (TMFC031, TMF678) calcula, retiene, recalcula, abona y libera. Bill Review PBC detecta, agrupa, confirma la causa y guarda decisiones. Los importes y las anomalías salen siempre de aquí (P1).</p></div>
+    <div class="box"><h3>Lo que hacen los agentes</h3><p class="sm">El Orchestrator encamina cada mensaje y hace cumplir las puertas. El Bill Reviewer investiga; el Bill Corrector prepara correcciones en <code>dry_run</code> y el código las ejecuta. Solo usan MCP (P3) y solo escriben en su propio PBC (P5).</p></div>
+    <div class="box pink"><h3>Lo que deciden las personas</h3><p class="sm">G1 retener (analista), G2 corregir el catálogo (gestor/a de catálogo), G3 liberar (resp. operaciones), abonos por mandato (≤10 € analista, ≤50 € resp. operaciones) y la regla nueva (resp. revenue assurance).</p></div>
+  </div>
+</div></section>
+
+<section id="billrun" class="band" style="background:var(--card)"><div class="in">
+  <h2>Cómo enseñar la ejecución del ciclo de facturación</h2>
+  <p>Sí se puede mostrar en vivo: el script de reset lanza el bill run real (<code>POST /billRun</code>) contra el PBC Customer Bill. Tarda unos segundos, imprime el resultado y deja el ciclo en <code>runCompleted</code> con el error ya dentro de las facturas. Es la escena 1 del guion.</p>
+  <div class="states" aria-label="Estados del ciclo">
+    <span>open</span><i>→</i><span>running</span><i>→</i><span class="on">runCompleted</span><i>→</i><span>inReview</span><i>→</i><span>partiallyHeld</span><i>→</i><span>released</span><i>→</i><span>closed</span>
+  </div>
+  <figure class="seq"><div class="scroll"><div id="seqRun"></div></div>
+    <figcaption>El bill run de 2026-12-D01. El motor lee los precios vigentes del catálogo, calcula 400 facturas y avisa al Bill Review PBC. Como el descuento «termina» el 31-oct, las 63 facturas elegibles salen sin él: nadie lo ve todavía.</figcaption>
+  </figure>
+  <div class="grid2" style="margin-top:18px">
+    <div class="box" style="background:var(--bg)"><h3>Consola de facturación (en pantalla, :8030)</h3>
+      <p class="sm">Ciclo <b>2026-12-D01</b> → <b>Ejecutar bill run</b> → confirmar. El pipeline pasa por <code>running</code> a <code>runCompleted</code>, los KPI muestran 400 facturas y el importe, y la tabla se llena en <code>new</code>. Abre una factura fidelizada para enseñar sus líneas, el POP y la versión de catálogo.</p></div>
+    <div class="box" style="background:var(--bg)"><h3>Plan B: terminal</h3>
+      <p class="sm"><code>python scripts/reset_demo.py</code><br>Salida: <code>billRun 2026-12-D01: 400 facturas, … líneas, … EUR</code>. La consola lo refleja igualmente en unos segundos.</p></div>
+  </div>
+</div></section>
+
+<section id="secuencia" class="band"><div class="in">
+  <h2>Secuencia del caso de uso, en dos actos</h2>
+  <p>Acto 1: detectar, explicar y retener. Acto 2: corregir en origen, recalcular, abonar lo ya emitido, liberar y aprender. Las bandas rosas son puertas humanas; las flechas discontinuas verdes son eventos TMF688 entre PBC.</p>
+  <figure class="seq"><div class="scroll"><div id="seqA"></div></div>
+    <figcaption>Acto 1. El Reviewer no decide qué es anómalo: lo pide al Bill Review PBC, que compara cada factura con la anterior de la cuenta. Los duplicados se retienen solos por política; las 63 necesitan G1.</figcaption>
+  </figure>
+  <figure class="seq" style="margin-top:28px"><div class="scroll"><div id="seqB"></div></div>
+    <figcaption>Acto 2. Sin G2 el Orchestrator bloquea el recálculo. El Corrector solo simula (<code>dry_run</code>); el código ejecuta en bloque con claves de idempotencia. Los abonos y la liberación esperan al rol con mandato.</figcaption>
+  </figure>
+</div></section>
+
+<section id="guion" class="band" style="background:var(--card)"><div class="in">
+  <h2>Guion por escenas</h2>
+  <p>En cada escena: lo que dices, lo que escribes en el chat, el rol activo y lo que verá la audiencia. Mientras un agente trabaja, abre la pestaña <b>Invocaciones</b> y comenta las llamadas MCP en directo.</p>
+  <div class="scenes" id="scenes"></div>
+</div></section>
+
+<section id="prep" class="band"><div class="in">
+  <h2>Preparación y plan B</h2>
+  <div class="grid2">
+    <div class="box"><h3>30 minutos antes</h3><ul class="chk sm">
+      <li>Ejecuta <code>scripts/reset_demo.sql</code> en el SQL editor de Supabase (no en escena).</li>
+      <li><code>start-all.bat</code>: abre el chat (<code>http://127.0.0.1:8022</code>) y la consola de facturación (<code>http://127.0.0.1:8030</code>). Rol <b>Analista</b>, perfil <b>INDUSTRIALIZED</b>.</li>
+      <li>Pon las dos ventanas lado a lado: chat a la izquierda, consola a la derecha en el ciclo <b>2026-12-D01</b>. Lo que deciden los agentes se ve cambiar en la consola.</li>
+      <li>Ten una terminal en la raíz de <code>agentic-bill-review</code> solo como plan B de la escena 1.</li>
+      <li>Haz una pasada de calentamiento de la escena 2 y vuelve a resetear si quieres llegar en frío.</li>
+    </ul></div>
+    <div class="box"><h3>Si algo tarda o falla</h3><ul class="chk sm">
+      <li>La revisión del ciclo puede tardar 1–2 min: narra la pestaña Invocaciones.</li>
+      <li>Error <code>RATE_LIMITED</code>: el PBC ya reintenta una vez; espera el tiempo indicado y repite el mensaje.</li>
+      <li>Respaldo sin LLM: <code>python evals/run_evals.py</code> (19 pruebas de contrato y negativos, sin escribir).</li>
+      <li>Diapositiva de reserva: esta página, sección «Secuencia del caso».</li>
+    </ul></div>
+    <div class="box pink"><h3>Mensajes que deben quedar</h3><ul class="chk sm">
+      <li>Los agentes no calculan importes ni deciden qué es anómalo: lo hace el código del PBC.</li>
+      <li>Cada acción con efecto pasa por la persona que tiene el mandato.</li>
+      <li>La causa se corrige en el catálogo, no parcheando facturas.</li>
+      <li>El caso termina con una regla nueva: la próxima vez lo detecta el PBC solo.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ARW='<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker><marker id="ae" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00a86b"/></marker></defs>';
+
+/* Calendario del error */
+{
+  const L=190,R=985,d0=Date.UTC(2026,9,1),span=71,x=d=>L+(Date.UTC(2026,d[0]-1,d[1])-d0)/864e5*(R-L)/span;
+  let s=`<svg viewBox="0 0 1000 250" role="img" aria-label="El descuento termina el 31 de octubre; el ciclo D15 de noviembre pierde 14 días de descuento y el ciclo D01 de diciembre lo pierde entero">${ARW}`;
+  for(const [m,d,t] of [[10,1,'1 oct'],[10,15,'15 oct'],[11,1,'1 nov'],[11,15,'15 nov'],[12,1,'1 dic']]){const X=x([m,d]);s+=`<line x1="${X}" y1="30" x2="${X}" y2="232" stroke="currentColor" opacity=".15"/><text x="${X}" y="246" font-size="12" text-anchor="middle" fill="currentColor">${t}</text>`}
+  const rows=[['Descuento fidelidad',52],['Ciclo D15 · 2026-11',112],['Ciclo D01 · 2026-12',172]];
+  for(const [t,y] of rows)s+=`<text x="0" y="${y+5}" font-size="13" font-weight="600" fill="currentColor">${t}</text>`;
+  s+=`<rect x="${L}" y="40" width="${x([10,31])-L}" height="24" fill="#00a86b"/><text x="${L+8}" y="57" font-size="12" fill="#04140d">vigente (validFor)</text>`;
+  s+=`<rect x="${x([11,1])}" y="40" width="${R-x([11,1])}" height="24" fill="none" stroke="#00a86b" stroke-dasharray="5 4"/><text x="${x([11,1])+8}" y="57" font-size="12" fill="currentColor">debería seguir hasta 31-oct-2027</text>`;
+  s+=`<line x1="${x([10,20])}" y1="30" x2="${x([10,20])}" y2="70" stroke="currentColor" stroke-width="2"/><text x="${x([10,20])+4}" y="26" font-size="12" fill="currentColor">20 oct · v2.0 publicada</text>`;
+  const per=(y,a,b,cut,lab,lab2)=>{let o=`<rect x="${x(a)}" y="${y-12}" width="${x(cut)-x(a)}" height="24" fill="currentColor" opacity=".18"/>`;
+    o+=`<rect x="${x(cut)}" y="${y-12}" width="${x(b)-x(cut)}" height="24" fill="#ffd6e0"/><text x="${x(cut)+6}" y="${y+4}" font-size="12" fill="#7a1f3a">${lab}</text>`;
+    return o+`<text x="${x(a)+6}" y="${y+4}" font-size="12" fill="currentColor">${lab2}</text>`};
+  s+=per(112,[10,15],[11,14],[11,1],'sin descuento','periodo');
+  s+=`<circle cx="${x([11,15])}" cy="112" r="6" fill="currentColor"/><text x="${x([11,15])+10}" y="116" font-size="12" fill="currentColor">emitida: 34 facturas con error</text>`;
+  s+=per(172,[11,1],[11,30],[11,1],'periodo completo sin descuento','');
+  s+=`<circle cx="${x([12,1])}" cy="172" r="6" fill="currentColor"/><text x="${x([12,1])-4}" y="200" font-size="12" text-anchor="end" fill="currentColor">bill run 1-dic</text>`;
+  s+=`<rect x="${x([12,2])-2}" y="150" width="4" height="44" fill="#00a86b"/><text x="${x([12,2])+8}" y="176" font-size="12" font-weight="600" fill="currentColor">demo 2-dic</text><text x="${x([12,2])+8}" y="192" font-size="12" fill="currentColor">63 retenidas</text>`;
+  document.getElementById('cal').innerHTML=s+'</svg>';
+}
+
+/* Cadena de valor */
+{
+  const steps=[['1','Catálogo y precios','TMFC001 · TMF620',0],['2','Bill run','Customer Bill PBC',0],['3','Revisión pre-factura','Bill Reviewer',1],['4','Retención','G1 · analista',2],['5','Corrección en origen','G2 · catálogo + Corrector',2],['6','Liberación y emisión','G3 · resp. operaciones',2],['7','Abonos y regla nueva','mandato · RA',2]];
+  const W=1000,w=134,g=10,x0=8,y=96;
+  let s=`<svg viewBox="0 0 ${W} 250" role="img" aria-label="Cadena de valor: el caso de uso ocupa los pasos 3 a 7, entre el bill run y la emisión">${ARW}`;
+  const xs=i=>x0+i*(w+g);
+  const band=(a,b,yy,t)=>`<line x1="${xs(a)}" y1="${yy}" x2="${xs(b)+w}" y2="${yy}" stroke="currentColor" stroke-width="1.5"/><line x1="${xs(a)}" y1="${yy-5}" x2="${xs(a)}" y2="${yy+5}" stroke="currentColor"/><line x1="${xs(b)+w}" y1="${yy-5}" x2="${xs(b)+w}" y2="${yy+5}" stroke="currentColor"/><text x="${(xs(a)+xs(b)+w)/2}" y="${yy-8}" font-size="12" text-anchor="middle" fill="currentColor">${t}</text>`;
+  s+=band(1,5,26,'eTOM · Bill Invoice Management');s+=band(2,6,62,'eTOM · Revenue Assurance Management');
+  steps.forEach(([n,t,who,k],i)=>{const X=xs(i),fill=k===0?'none':k===1?'#00a86b':'#ffd6e0',tc=k===0?'currentColor':k===1?'#04140d':'#7a1f3a';
+    s+=`<path d="M${X} ${y}h${w-14}l14 32l-14 32h-${w-14}${i?'l14 -32z':'z'}" fill="${fill}" stroke="${k===0?'currentColor':fill}" stroke-width="1.5"/>`;
+    s+=`<text x="${X+(i?22:12)}" y="${y+27}" font-size="15" font-weight="800" fill="${tc}">${n}</text><text x="${X+(i?22:12)}" y="${y+46}" font-size="12" font-weight="600" fill="${tc}">${esc(t)}</text>`;
+    s+=`<text x="${X+w/2}" y="${y+86}" font-size="12" text-anchor="middle" fill="currentColor">${esc(who)}</text>`});
+  s+=`<rect x="${xs(2)-4}" y="${y+100}" width="${xs(6)+w-xs(2)+8}" height="34" fill="none" stroke="#00a86b" stroke-width="2"/><text x="${(xs(2)+xs(6)+w)/2}" y="${y+122}" font-size="13" font-weight="800" text-anchor="middle" fill="currentColor">Caso de uso Agentic Bill Review (pasos 3–7)</text>`;
+  document.getElementById('chain').innerHTML=s+'</svg>';
+}
+
+/* Diagramas de secuencia: P = participantes; m = [tipo, desde, hasta, texto]
+   tipos: c llamada · r respuesta · e evento TMF688 · s propio · g puerta humana · n nota */
+const seq=(id,P,m,label)=>{
+  const W=1000,top=60,step=32,cw=(W-40)/P.length,px=i=>20+cw*i+cw/2,H=top+m.length*step+30;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${ARW}`;
+  P.forEach((p,i)=>{const X=px(i);s+=`<rect x="${X-cw/2+6}" y="8" width="${cw-12}" height="36" rx="3" fill="${p[1]?'#00a86b':'none'}" stroke="${p[1]?'#00a86b':'currentColor'}"/><text x="${X}" y="31" font-size="12.5" font-weight="600" text-anchor="middle" fill="${p[1]?'#04140d':'currentColor'}">${esc(p[0])}</text><line x1="${X}" y1="44" x2="${X}" y2="${H-8}" stroke="currentColor" opacity=".25" stroke-dasharray="3 4"/>`});
+  m.forEach(([k,a,b,t],j)=>{const y=top+j*step+12,A=px(a),B=px(b);
+    if(k==='g'||k==='n'){const x1=Math.min(A,B)-cw/2+10,x2=Math.max(A,B)+cw/2-10;s+=`<rect x="${x1}" y="${y-13}" width="${x2-x1}" height="24" rx="3" fill="${k==='g'?'#ffd6e0':'none'}" stroke="${k==='g'?'#ffd6e0':'currentColor'}" ${k==='n'?'stroke-dasharray="4 3"':''}/><text x="${(x1+x2)/2}" y="${y+3}" font-size="12" font-weight="${k==='g'?700:400}" text-anchor="middle" fill="${k==='g'?'#7a1f3a':'currentColor'}">${esc(t)}</text>`;return}
+    if(k==='s'){s+=`<path d="M${A} ${y-8}h26v16h-24" fill="none" stroke="currentColor" marker-end="url(#ah)"/><text x="${A+32}" y="${y+4}" font-size="12" fill="currentColor">${esc(t)}</text>`;return}
+    const ev=k==='e',d=B>A?-1:1;
+    s+=`<line ${ev?'class="draw"':''} x1="${A}" y1="${y}" x2="${B+d*2}" y2="${y}" stroke="${ev?'#00a86b':'currentColor'}" stroke-width="${ev?2:1.3}" ${k==='r'?'stroke-dasharray="5 4"':''} marker-end="url(#${ev?'ae':'ah'})"/>`;
+    s+=`<text x="${(A+B)/2}" y="${y-6}" font-size="12" text-anchor="middle" fill="currentColor">${esc(t)}</text>`});
+  document.getElementById(id).innerHTML=s+'</svg>';
+};
+
+seq('seqRun',[['Planificador · script'],['Customer Bill PBC',1],['Catálogo TMF620'],['Bill Review PBC',1]],[
+  ['c',0,1,'POST /billRun {billCycle: 2026-12-D01}'],
+  ['s',1,1,'ciclo open → running'],
+  ['c',1,2,'GET /productOfferingPrice?productOffering.id=…'],
+  ['r',2,1,'precios + validFor (descuento: fin 2026-10-31)'],
+  ['s',1,1,'billcalc: 400 cuentas · cargos, prorrateo, descuentos, IVA'],
+  ['n',1,1,'63 facturas sin descuento de fidelidad'],
+  ['s',1,1,'400 customerBill en new · running → runCompleted'],
+  ['e',1,3,'BillRunCompletedEvent (TMF688)'],
+  ['r',1,0,'400 facturas · líneas · total EUR']
+],'Secuencia del bill run: el motor lee precios del catálogo, calcula 400 facturas y emite BillRunCompletedEvent');
+
+const P=[['Persona'],['Orchestrator',1],['Bill Reviewer',1],['Bill Corrector',1],['Bill Review PBC'],['Customer Bill PBC'],['Catálogo']];
+seq('seqA',P,[
+  ['c',0,1,'«¿Hay algo raro en 2026-12-D01?»'],
+  ['c',1,2,'review_cycle'],
+  ['c',2,4,'list_bill_anomalies (current)'],
+  ['c',4,5,'lee facturas + baseline'],
+  ['r',4,2,'2 grupos: 63 sin descuento · 3 duplicados'],
+  ['c',2,4,'open_review_case'],
+  ['e',4,5,'HOLD duplicados (por política)'],
+  ['r',1,0,'resumen, grupos y evidencia'],
+  ['c',0,1,'«¿Cuál es la causa raíz?»'],
+  ['c',2,6,'get_offering_price (POP f001)'],
+  ['c',2,4,'compare_with_baseline (hipótesis catálogo)'],
+  ['r',1,0,'causa CATALOG confirmada · tarjeta G2'],
+  ['c',0,1,'«Retén las facturas»'],
+  ['g',0,1,'G1 · analista aprueba la retención'],
+  ['c',1,4,'reviewDecision HOLD + approval_ref'],
+  ['e',4,5,'BillReviewDecisionEvent(HOLD) → 63 onHold']
+],'Acto 1: detección, causa raíz y retención con la puerta G1');
+
+seq('seqB',P,[
+  ['c',0,1,'«Recalcula las retenidas»'],
+  ['n',1,1,'bloqueado: falta G2'],
+  ['g',0,6,'G2 · gestor/a de catálogo corrige validFor → 2027-10-31'],
+  ['c',1,6,'verifica vigencia vs periodo'],
+  ['c',1,3,'recalculate_bills'],
+  ['c',3,5,'recalculate_bill dry_run (LLM)'],
+  ['c',3,5,'código: recálculo en bloque · idempotencyKey'],
+  ['c',2,4,'recheck: compare_with_baseline → RECHECKED'],
+  ['c',0,1,'«¿Facturas ya emitidas con el error?»'],
+  ['c',2,4,'list_bill_anomalies (issued) → 34 en 2026-11-D15'],
+  ['c',3,5,'«Propón abonos»: apply_adjustment dry_run'],
+  ['g',0,5,'Mandato · ≤10 € analista · ≤50 € resp. operaciones'],
+  ['c',3,5,'código: abonos aplicados (5 notas de abono)'],
+  ['g',0,4,'G3 · resp. operaciones libera'],
+  ['e',4,5,'BillReviewDecisionEvent(RELEASE)'],
+  ['c',3,5,'código: release_bill → 63 emitidas'],
+  ['c',2,4,'propose_review_rule (back-test)'],
+  ['g',0,4,'RULE · resp. revenue assurance → LEARNED']
+],'Acto 2: corrección en origen con G2, recálculo, abonos por mandato, liberación G3 y regla nueva');
+
+/* Escenas */
+const S=[
+ ['Contexto','2 min','—','Presenta el problema con el calendario de arriba: un descuento mal cerrado en el catálogo. Nadie lo ha visto todavía.','','Esta página: calendario y cadena de valor.','El error nace fuera de facturación, en el catálogo.'],
+ ['El ciclo de facturación','2 min','—','«Es 1 de diciembre: el bill run calcula las facturas de noviembre.» Pulsa Ejecutar bill run en la consola y enseña el diagrama del bill run.','Consola :8030 → Ejecutar bill run (plan B: python scripts/reset_demo.py)','La consola pasa por running a runCompleted: 400 facturas en new. Abre una factura: líneas, POP y versión de catálogo.','El proceso estándar no detecta nada: las facturas cuadran con el catálogo.'],
+ ['Revisión antes de liberar','3 min','Analista','«Antes de liberar, preguntamos si hay algo raro.»','¿Hay algo raro en el ciclo 2026-12-D01 antes de liberarlo?','2 grupos: 63 facturas sin descuento (1 080 €) y 3 duplicados retenidos por política. Pestaña Invocaciones.','Lo anómalo lo decide el PBC comparando con la factura anterior, no el LLM.'],
+ ['Causa raíz','2 min','Analista','«No basta con saber qué; queremos el porqué.»','¿Cuál es la causa raíz de cada grupo?','Causa CATALOG: el POP del descuento termina el 2026-10-31. Aparece la tarjeta G2.','La hipótesis se confirma factura a factura (63/63).'],
+ ['Retención (G1)','2 min','Analista','«Nada sale hasta que esté bien.»','Retén las facturas de los grupos con anomalías.','Tarjeta G1; al aprobar, 63 facturas en onHold por evento. En la consola parpadean y aparecen en Retenciones.','El agente propone; la persona con mandato decide.'],
+ ['Intento de recálculo','1 min','Analista','«¿Y si recalculamos ya?»','Recalcula las facturas retenidas.','Bloqueado por el código: falta G2.','Corregir la factura sin corregir la causa no está permitido.'],
+ ['Corrección en origen (G2)','2 min','Gestor/a de catálogo','Cambia de rol y pulsa corregir en la tarjeta G2.','(botón «corregir» en la tarjeta G2)','validFor pasa a 2027-10-31; el Orchestrator lo verifica contra el periodo.','La causa se arregla en el catálogo, una vez.'],
+ ['Recálculo y re-check','3 min','Analista','«Ahora sí.»','Recalcula las facturas retenidas.','Recálculo en bloque con idempotencia y re-check: el caso pasa a RECHECKED. En la consola las facturas pasan a cálculo v2 y la pestaña Recálculos muestra antes, después y delta.','El Corrector solo simula; el código ejecuta.'],
+ ['Impacto en lo ya emitido','3 min','Analista → Resp. operaciones','«¿A quién le ha llegado ya?» Después: «Propón los abonos.» Aprueba cada nivel con su rol.','¿Hay facturas ya emitidas con el mismo error?','34 facturas de 2026-11-D15; abonos ≤10 € (analista), ≤50 € (resp. operaciones) y 5 notas de abono por cuentas cerradas. Consola: ciclo 2026-11-D15 → pestaña Abonos.','Cada abono lo aprueba quien tiene el mandato para ese importe.'],
+ ['Liberación (G3)','2 min','Resp. operaciones','«El ciclo ya puede salir.»','Libera el ciclo.','Tarjeta G3; se emiten las 63 facturas corregidas y los 3 duplicados siguen retenidos. La barra de estados de la consola lo enseña de un vistazo.','Liberar exige una decisión RELEASE registrada.'],
+ ['Aprendizaje','2 min','Resp. revenue assurance','«Que no vuelva a pasar.»','Añade este patrón a las reglas de revisión.','Regla propuesta con back-test; al aprobarla el caso pasa a LEARNED. Pestaña Caso: flujo completo y auditoría.','La próxima vez lo detecta el PBC sin agentes.']
+];
+document.getElementById('scenes').innerHTML=S.map(([t,dur,role,say,type,see,key],i)=>`<article class="scene"><div class="num">${i}</div><div><span class="time">${esc(dur)}</span><h3>${esc(t)}</h3><dl>
+<dt>Dices</dt><dd class="say">${esc(say)}</dd>${type?`<dt>Escribes</dt><dd class="type">${esc(type)}</dd>`:''}
+<dt>Rol</dt><dd>${role==='—'?'—':`<span class="tag${role==='Analista'?' g':''}">${esc(role)}</span>`}</dd>
+<dt>Se ve</dt><dd>${esc(see)}</dd><dt>Mensaje</dt><dd><b>${esc(key)}</b></dd></dl></div></article>`).join('');
+}
+</script>
+</body>
+</html>

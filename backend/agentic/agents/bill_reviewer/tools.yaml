@@ -1,0 +1,32 @@
+# Bill Reviewer Agent — tool allow-list por servidor MCP (Bill-Reviewer-Agent-Spec.md §4)
+# Sin ninguna tool de escritura en Customer Bill ni en el catálogo (P5).
+
+servers:
+  bill-review:                          # PBC-Bill-Review (Review API, propio) :8021
+    url_env: BILL_REVIEW_MCP_URL
+    default_url: http://127.0.0.1:8021/mcp
+    tools:
+      - get_cycle_status
+      - list_bill_anomalies
+      - compare_with_baseline
+      - explain_anomaly
+      - sample_bills
+      - open_review_case
+      - set_review_decision             # guardado en código: sin approval_ref, sin override, sin RELEASE real
+      - propose_review_rule
+
+  customer-bill:                        # TMFC031 Customer Bill PBC (TMF678) — solo lectura
+    url_env: CUSTOMER_BILL_MCP_URL
+    default_url: http://127.0.0.1:8020/mcp
+    tools:
+      - list_bills
+      - get_bill_items
+
+  catalog:                              # TMF620 ai-catalog-mgmt — solo lectura, opcional
+    url_env: CATALOG_MCP_URL
+    default_url: http://127.0.0.1:8001/mcp
+    optional: true
+    tools:
+      - get_product_offering
+      - get_offering_price
+      - get_promotion

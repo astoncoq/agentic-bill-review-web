@@ -1,15 +1,11 @@
-import type { Metadata } from "next";
 import "./globals.css";
+import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Agentic Bill Review",
-  description: "Open Telco IT client-ready Agentic Bill Review demo",
+  title: "Open Telco IT · Agentic Bill Review",
+  description: "Agentic Bill Review demo workspace"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+  return <html lang="es"><body>{children}</body></html>;
 }

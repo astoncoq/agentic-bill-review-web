@@ -1,0 +1,32 @@
+# Bill Corrector Agent — tool allow-list por servidor MCP (Bill-Corrector-Agent-Spec.md §5 G)
+# Escribe solo en su PBC (Customer Bill); lee el caso de revisión y el catálogo (P5).
+# Las escrituras masivas (recalcular, abonar, liberar) las ejecuta el código del agente con el
+# plan que decide el LLM y tras las puertas humanas; el LLM solo puede hacer dry_run (guarda en código).
+
+servers:
+  customer-bill:                        # TMFC031 Customer Bill PBC (TMF678) :8020
+    url_env: CUSTOMER_BILL_MCP_URL
+    default_url: http://127.0.0.1:8020/mcp
+    tools:
+      - list_bills
+      - get_bill_items
+      - get_adjustment_limits
+      - hold_bill                       # solo apply_holds, con una decisión HOLD del caso
+      - recalculate_bill                # LLM: solo dry_run
+      - apply_adjustment                # LLM: solo dry_run
+      - release_bill                    # solo el código, con la decisión RELEASE de G3
+
+  bill-review:                          # PBC-Bill-Review — solo lectura del caso
+    url_env: BILL_REVIEW_MCP_URL
+    default_url: http://127.0.0.1:8021/mcp
+    tools:
+      - open_review_case                # canónica: get_review_case (solo con review_case_id)
+
+  catalog:                              # TMF620 — solo lectura, opcional (verificación de G2)
+    url_env: CATALOG_MCP_URL
+    default_url: http://127.0.0.1:8001/mcp
+    optional: true
+    tools:
+      - get_product_offering
+      - get_offering_price
+      - get_promotion
