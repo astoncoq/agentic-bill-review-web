@@ -62,15 +62,10 @@ def make_client() -> AsyncAnthropic:
     # Proxy corporativo con inspección SSL: http_client propio. ANTHROPIC_SSL_VERIFY=true si no hay proxy.
     verify = os.getenv("ANTHROPIC_SSL_VERIFY", "false").lower() == "true"
   
-from anthropic import AsyncAnthropic, DefaultAsyncHttpxClient
+from anthropic import AsyncAnthropic
 
 def make_client():
-    verify = os.getenv("ANTHROPIC_SSL_VERIFY", "true").lower() == "true"
-
     return AsyncAnthropic(
-        http_client=DefaultAsyncHttpxClient(
-            verify=verify
-        ),
         timeout=300.0,
         max_retries=2,
     )
