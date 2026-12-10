@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 import anthropic
-import httpx
+import httpx2 as httpx
 from anthropic import AsyncAnthropic
 from dotenv import load_dotenv
 from mcp import ClientSession
