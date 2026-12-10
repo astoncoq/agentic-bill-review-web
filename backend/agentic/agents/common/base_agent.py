@@ -62,7 +62,19 @@ class McpUnavailable(Exception):
 def make_client() -> AsyncAnthropic:
     # Proxy corporativo con inspección SSL: http_client propio. ANTHROPIC_SSL_VERIFY=true si no hay proxy.
     verify = os.getenv("ANTHROPIC_SSL_VERIFY", "false").lower() == "true"
-    return AsyncAnthropic(http_client=httpx.AsyncClient(verify=verify, timeout=300))
+  
+from anthropic import AsyncAnthropic, DefaultAsyncHttpxClient
+
+def make_client():
+    verify = os.getenv("ANTHROPIC_SSL_VERIFY", "true").lower() == "true"
+
+    return AsyncAnthropic(
+        http_client=DefaultAsyncHttpxClient(
+            verify=verify
+        ),
+        timeout=300.0,
+        max_retries=2,
+    )
 
 
 async def create_message(client: AsyncAnthropic, **kwargs: Any) -> Any:
